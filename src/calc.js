@@ -13,6 +13,6 @@ export function splitBill(amount, tipPercent, people) {
   const totalCents = Math.round(Math.round(amount * 100) * (100 + tipPercent) / 100);
   return {
     total: totalCents / 100,
-    perPerson: Math.ceil(totalCents / people) / 100,
+    perPerson: Math.floor(totalCents / people) / 100,
   };
 }

@@ -1,7 +1,7 @@
-name: CI
+name: CI_Test
 
 on:
-  workflow_call: # called by cd.yml
+  workflow_call:
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
         run: npm run build
         env: # dummy values, this build is never deployed
           APP_TITLE: CI build
-          CURRENCY: '₪'
+          CURRENCY: "₪"
 
       - name: Upload logs
         if: always() # also when a step failed, that is when you need them
