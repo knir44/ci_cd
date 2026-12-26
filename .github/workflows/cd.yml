@@ -1,0 +1,107 @@
+name: CI/CD
+
+# Runs only when develop or main change (a merge is a push). Feature branches run nothing.
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch: # manual run from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: ci
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build for deploy
+        run: |
+          # mark the dev site; an empty APP_TITLE must stay empty so the build fails
+          if [ "$GITHUB_REF_NAME" = develop ] && [ -n "$APP_TITLE" ]; then
+            export APP_TITLE="[DEV] $APP_TITLE"
+          fi
+          npm run build
+        env: # Settings > Secrets and variables > Actions > Variables
+          APP_TITLE: ${{ vars.APP_TITLE }}
+          CURRENCY: ${{ vars.CURRENCY }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist/
+          overwrite: true
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-build
+          path: logs/
+          overwrite: true
+          if-no-files-found: ignore
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push to gh-pages
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      url: ${{ steps.publish.outputs.url }}
+    outputs:
+      url: ${{ steps.publish.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+
+      - name: Publish to gh-pages
+        id: publish
+        env:
+          TOKEN: ${{ github.token }}
+          TARGET: ${{ github.ref_name == 'main' && 'root' || 'dev' }}
+        run: |
+          bash scripts/publish.sh dist "$TARGET" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          [ "$TARGET" = dev ] && url="${url}dev/"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    name: Smoke test
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check the live site
+        run: npm run smoke -- "${{ needs.deploy.outputs.url }}"
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-smoke
+          path: logs/
+          overwrite: true
+          if-no-files-found: ignore

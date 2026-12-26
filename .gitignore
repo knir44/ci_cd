@@ -1,0 +1,9 @@
+# secrets / local config
+.env
+.env.*
+!.env.example
+
+# generated
+dist/
+logs/
+node_modules/

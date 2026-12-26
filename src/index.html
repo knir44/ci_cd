@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{APP_TITLE}}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>{{APP_TITLE}}</h1>
+    <form id="bill-form" novalidate>
+      <label>סכום החשבון ({{CURRENCY}})
+        <input name="amount" type="number" min="0" step="0.01" value="200">
+      </label>
+      <label>טיפ (%)
+        <input name="tip" type="number" min="0" max="100" value="12">
+      </label>
+      <label>מספר סועדים
+        <input name="people" type="number" min="1" step="1" value="4">
+      </label>
+      <button type="submit">חשב</button>
+    </form>
+    <output id="result" data-currency="{{CURRENCY}}"></output>
+    <footer>גרסה: {{VERSION}}</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

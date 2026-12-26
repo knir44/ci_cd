@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  workflow_call: # called by cd.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env: # dummy values, this build is never deployed
+          APP_TITLE: CI build
+          CURRENCY: '₪'
+
+      - name: Upload logs
+        if: always() # also when a step failed, that is when you need them
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-ci
+          path: logs/
+          overwrite: true
+          if-no-files-found: ignore
